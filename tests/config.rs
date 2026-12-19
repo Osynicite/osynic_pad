@@ -62,6 +62,26 @@ fn default_config_roundtrips_through_json() {
 }
 
 #[test]
+fn readme_config_examples_are_loadable() {
+    for readme in [
+        include_str!("../README.md"),
+        include_str!("../README_EN.md"),
+    ] {
+        let json_start = readme
+            .find("```json\n")
+            .expect("README should contain a JSON config example")
+            + "```json\n".len();
+        let remainder = &readme[json_start..];
+        let json_end = remainder
+            .find("\n```")
+            .expect("JSON config example should be closed");
+        let config = Config::from_json(&remainder[..json_end])
+            .expect("README JSON config example should be loadable");
+        assert_eq!(config.mapping_mode, Some(MappingMode::Default));
+    }
+}
+
+#[test]
 fn legacy_readme_shape_is_rejected_with_unknown_fields() {
     let legacy = r#"{
         "default_mode": "Default",

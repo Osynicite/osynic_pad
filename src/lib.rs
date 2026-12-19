@@ -1,3 +1,5 @@
+#![doc = include_str!("../README_EN.md")]
+
 // Osynic Pad 库 - 游戏手柄到键盘映射工具
 // 允许外部应用调用核心功能模块
 #[cfg(feature = "cli")]
