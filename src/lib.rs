@@ -13,7 +13,9 @@ pub use cli::{
     select_debug_mode, select_from_list, show_config_selector, show_gamepads, show_startup_info,
     show_welcome_screen,
 };
-pub use config::{Config, MappingMode, scan_config_files, string_to_key};
+pub use config::{
+    Config, ConfigError, MappingMode, scan_config_dir, scan_config_files, string_to_key,
+};
 pub use events::{PadEvent, button_to_string};
 pub use mapper::GamepadMapper;
 

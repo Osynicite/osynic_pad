@@ -1,4 +1,4 @@
-use crate::config::scan_config_files;
+use crate::config::{Config, scan_config_files};
 use inquire::{Confirm, Select, Text};
 use std::error::Error;
 use std::fs;
@@ -42,9 +42,7 @@ fn use_existing_config() -> Result<PathBuf, Box<dyn Error>> {
     let configs = scan_config_files()?;
 
     if configs.is_empty() {
-        eprintln!("❌ 错误：没有找到任何配置文件！");
-        eprintln!("📁 请在 configs 目录下放置 JSON 配置文件。");
-        std::process::exit(1);
+        return Err("在 configs 目录下没有找到任何 .json 配置文件".into());
     }
 
     let config_names: Vec<String> = configs
@@ -68,16 +66,17 @@ fn import_config_from_path() -> Result<PathBuf, Box<dyn Error>> {
 
     let path = PathBuf::from(&path_str);
 
-    // 检查文件是否存在
-    if !path.exists() {
-        eprintln!("❌ 错误：文件不存在: {}", path_str);
-        std::process::exit(1);
+    // 检查文件是否存在，并在复制前验证配置内容。
+    if !path.is_file() {
+        return Err(format!("配置文件不存在或不是普通文件: {path_str}").into());
     }
 
     // 检查是否是 JSON 文件
     if path.extension().and_then(|s| s.to_str()) != Some("json") {
         eprintln!("⚠️  警告：文件似乎不是 JSON 格式");
     }
+
+    Config::load_from_path(&path)?;
 
     // 尝试复制到 configs 目录
     let filename = path
@@ -99,6 +98,7 @@ fn import_config_from_path() -> Result<PathBuf, Box<dyn Error>> {
             .prompt()?;
 
         if !should_overwrite {
+            Config::load_from_path(&dest_path)?;
             println!("✅ 使用现有文件: {}", dest_path.display());
             return Ok(dest_path);
         }
@@ -122,7 +122,7 @@ fn create_new_config() -> Result<PathBuf, Box<dyn Error>> {
         .with_default("my_config")
         .prompt()?;
 
-    let config_filename = format!("{}.json", config_name);
+    let config_filename = config_file_name(&config_name)?;
     let configs_dir = PathBuf::from("configs");
 
     if !configs_dir.exists() {
@@ -144,25 +144,25 @@ fn create_new_config() -> Result<PathBuf, Box<dyn Error>> {
         }
     }
 
-    // 创建默认配置
-    let default_config = r#"{
-  "default_mode": "Default",
-  "mappings": {
-    "Default": {
-      "A": "Space",
-      "B": "Escape",
-      "X": "w",
-      "Y": "s"
-    }
-  }
-}
-"#;
-
+    // 由唯一的结构定义生成配置，保证新建文件可以立即被当前版本加载。
+    let default_config = format!("{}\n", Config::default().to_json_pretty()?);
     fs::write(&config_path, default_config)?;
     println!("✅ 已创建新配置: {}", config_path.display());
     println!("💡 你可以编辑此文件来自定义按键映射。\n");
 
     Ok(config_path)
+}
+
+fn config_file_name(config_name: &str) -> Result<String, Box<dyn Error>> {
+    let trimmed = config_name.trim();
+    if trimmed.is_empty()
+        || !trimmed
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
+    {
+        return Err("配置名称只能包含 ASCII 字母、数字、连字符和下划线，且不能为空".into());
+    }
+    Ok(format!("{trimmed}.json"))
 }
 
 /// 使用 inquire 选择配置文件
@@ -232,4 +232,33 @@ pub fn show_gamepads(gilrs: &gilrs::Gilrs) -> bool {
     }
 
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::config_file_name;
+
+    #[test]
+    fn config_file_name_accepts_safe_names() {
+        assert_eq!(config_file_name("my_config").unwrap(), "my_config.json");
+        assert_eq!(config_file_name("  pad-2  ").unwrap(), "pad-2.json");
+    }
+
+    #[test]
+    fn config_file_name_rejects_empty_and_path_components() {
+        for invalid in [
+            "",
+            "   ",
+            "..",
+            "../escape",
+            r"..\escape",
+            "a/b",
+            "name.json",
+        ] {
+            assert!(
+                config_file_name(invalid).is_err(),
+                "expected {invalid:?} to be rejected"
+            );
+        }
+    }
 }
