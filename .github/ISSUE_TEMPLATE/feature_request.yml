@@ -1,0 +1,50 @@
+name: Feature request
+description: 建议新的映射能力、CLI 改进、测试或文档维护
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题或缺口
+      description: 现在不能做什么？可附当前文档、命令或代码行号。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议范围
+      description: 应该改什么，并明确本次不做什么。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      description: 评审如何确认完成？写清离线测试、构建和文档要求。
+      placeholder: |
+        - [ ] 离线测试覆盖 ...
+        - [ ] README / README_EN / CHANGELOG 已同步
+        - [ ] 全目标 Clippy 与测试通过
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 领域
+      options:
+        - Rust API / 配置 / 状态机
+        - CLI / 交互流程
+        - 测试 / CI / 依赖
+        - 文档 / Agent 基础设施
+        - 示例
+        - 其他
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 本请求不包含凭据、真实手柄数据或其他私人数据。
+          required: true

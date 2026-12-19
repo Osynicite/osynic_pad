@@ -1,254 +1,152 @@
-<!-- markdownlint-disable MD033 MD041 MD045 -->
-<p align="center">
-    <img style="height:240px;width:240px" src="https://s2.loli.net/2025/03/10/GSsjOcHqdtBkyu9.png" alt="OsynicPad"/>
-</p>
+# Osynic Pad
 
-<div align="center">
+[![CI](https://github.com/Osynicite/osynic_pad/actions/workflows/ci.yml/badge.svg)](https://github.com/Osynicite/osynic_pad/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/osynic_pad)](https://crates.io/crates/osynic_pad)
+[![docs.rs](https://img.shields.io/docsrs/osynic_pad)](https://docs.rs/osynic_pad)
+[![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-# 🎮 Osynic Pad
+[English](README_EN.md) · 中文
 
-**Rust 编写的游戏手柄到键盘映射工具**
+`osynic_pad` 是一个把手柄按钮和模拟量扳机映射为键盘输入的 Rust 库和命令行工具。它使用 `gilrs` 读取手柄事件、使用 `enigo` 注入键盘事件，并支持 `Default` 与 `Alternative` 两套映射。它不是 osu! 或手柄厂商的官方产品，不提供图形界面、宏录制、鼠标映射或运行时切换模式的热键。
 
-![Rust](https://img.shields.io/badge/Rust-1.85+-blue?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-![Crates.io](https://img.shields.io/crates/v/osynic_pad?style=flat-square)
+## 支持范围
 
-[English](README_EN.md) | 中文
+| 能力 / 平台 | Rust 库 | CLI | WebAssembly | 说明 |
+| --- | --- | --- | --- | --- |
+| 配置加载与校验 | 支持 | 支持 | 未提供 | JSON 未知字段和未识别键名会报错 |
+| 按钮与扳机映射 | 支持 | 支持 | 未提供 | 数字按钮及 `LeftZ`/`RightZ` 模拟量轴 |
+| 共享输出键状态 | 支持 | 使用同一实现 | 未提供 | 每个映射器独立维护引用计数，重复事件幂等 |
+| 映射模式 | 支持 | 启动时按配置选择 | 未提供 | `Default` 或 `Alternative`，无运行时热键切换 |
+| 真实手柄输入与键盘注入 | 由调用方驱动 | 支持 | 未提供 | 依赖操作系统驱动、桌面会话及输入权限 |
+| 验证平台 | Ubuntu CI、Windows 本机 | 同左 | 未提供 | macOS 与其他平台未验证 |
 
-</div>
+CI 在 Ubuntu 上编译并运行离线测试，开发机在 Windows 上验证构建。仓库测试不会访问真实手柄、读取私人数据或注入真实按键；真实设备端到端行为仍需在桌面会话中手动验证。本仓库当前不提供 WebAssembly 绑定。
 
----
+## 安装
 
-## 📋 简介
-
-**Osynic Pad** 是一个功能强大的游戏手柄到键盘映射工具库，使用 Rust 编写。它支持 Xbox、PlayStation 等多种主流游戏手柄，通过交互式菜单和灵活的配置系统，让你轻松将手柄按键映射到键盘事件。
-
-### 🎯 核心特性
-
-- 🎮 **广泛的手柄支持** - 兼容 Xbox、PlayStation、Nintendo Switch 等主流游戏手柄
-- 📋 **灵活的配置管理** - 三种配置获取方式：使用现有配置、导入外部配置、创建新配置
-- ⚡ **高性能映射** - 响应延迟 < 5ms
-- 🐛 **调试模式** - 详细的事件日志便于诊断测试
-- 🎯 **多模式支持** - 支持自定义按键映射和多个映射模式切换
-- 🌈 **友好的 CLI 界面** - 使用 `inquire` 库提供直观的交互式菜单
-
-## 🚀 快速开始
-
-### 安装
-
-**假设你已安装 Rust 1.85+**
+要求 Rust 1.85.0 及以上（edition 2024）。`crates.io` 上的 0.1.0 是历史发布，本次维护尚未发布新版本；从当前仓库源码安装：
 
 ```bash
-# 从源码编译
-git clone https://github.com/osynicite/osynic_pad
+git clone https://github.com/Osynicite/osynic_pad.git
 cd osynic_pad
-cargo build --release
-
-# 运行程序
-./target/release/osynic-pad
+cargo install --path . --locked
 ```
 
-或直接使用 cargo install：
+安装后的二进制名为 `osynic-pad`。Linux 构建需要 `libudev-dev`、`libxkbcommon-dev`、`libxkbcommon-x11-dev` 与 `pkg-config`。
 
-```bash
-cargo install osynic_pad
-```
+## Rust 快速开始
 
-### 基本使用
-
-启动程序后，会自动弹出交互式菜单：
-
-#### 1️⃣ 配置选择步骤
-
-```
-🎮 Osynic Pad 配置选择
-
-请选择配置来源:
-→ 📂 使用现有配置
-  📥 导入配置（从指定位置）
-  ✨ 新建配置（交互式）
-```
-
-**三种选择说明：**
-
-- **📂 使用现有配置** - 选择 `configs/` 目录下已有的配置文件
-- **📥 导入配置** - 从任意位置导入 JSON 配置文件（自动复制到项目）
-- **✨ 新建配置** - 交互式创建新配置文件
-
-#### 2️⃣ Debug 模式选择
-
-```
-🐛 启用 Debug 模式? (y/n)
-```
-
-#### 3️⃣ 开始映射
-
-配置完成后，程序即开始监听手柄输入，将按键映射到键盘事件。
-
-## ⚙️ 配置文件格式
-
-配置文件放在 `configs/` 目录，采用 JSON 格式。
-
-### 配置文件示例
-
-```json
-{
-  "default_mode": "Default",
-  "mappings": {
-    "Default": {
-      "A": "Space",
-      "B": "Escape",
-      "X": "w",
-      "Y": "s",
-      "LB": "q",
-      "RB": "e",
-      "Start": "Return",
-      "Back": "Tab"
-    },
-    "Alternative": {
-      "A": "z",
-      "B": "x",
-      "X": "c",
-      "Y": "v"
-    }
-  }
-}
-```
-
-### 支持的按键
-
-#### 手柄按键
-- `A`, `B`, `X`, `Y` - 四个主要按键
-- `Start`, `Back` - 开始和返回按键
-- `LB`, `RB` - 左右 bumper
-- `LT`, `RT` - 左右 trigger（模拟量，转化为离散值）
-- `LS`, `RS` - 左右摇杆按键
-- `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` - 方向键
-
-#### 键盘输出
-支持所有标准键盘按键，如：`a-z`, `0-9`, `Space`, `Return`, `Escape` 等。
-
-## 📚 库的使用
-
-将 `osynic_pad` 作为库集成到你的 Rust 项目：
+在调用方项目的依赖中加入 `enigo` 与 `tokio`（路径按你的目录调整）：
 
 ```toml
 [dependencies]
-osynic_pad = "0.1.0"
-tokio = { version = "1.51", features = ["sync", "rt-multi-thread"] }
+osynic_pad = { path = "../osynic_pad" }
+enigo = "0.6.1"
+tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread", "sync"] }
 ```
 
-### 代码示例
+下面示例加载仓库配置并发送一次 `South` 的按下/释放。它是 `no_run` 文档测试，只验证编译；实际运行会向当前焦点窗口注入配置的键盘事件。
 
-```rust
-use osynic_pad::{Config, GamepadMapper, MappingMode};
+```rust,no_run
+use enigo::{Enigo, Settings};
+use osynic_pad::{Config, GamepadMapper, MappingMode, PadEvent};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // 加载配置
-    let config = Config::load_from_path(&"configs/my_config.json".into())?;
-    
-    // 创建键盘输入句柄
-    let enigo = Arc::new(Mutex::new(
-        enigo::Enigo::new(&enigo::Settings::default())?
-    ));
-    
-    // 创建映射器
-    let mapper = Arc::new(GamepadMapper::new(
-        config,
-        enigo,
-        MappingMode::Default,
-        false, // debug 模式
-    ));
-    
-    // 现在可以使用 mapper 处理手柄事件...
+    let config = Config::load("configs/pad_config.json")?;
+    let mode = config.mapping_mode.clone().unwrap_or(MappingMode::Default);
+    let enigo = Arc::new(Mutex::new(Enigo::new(&Settings::default())?));
+    let mapper = GamepadMapper::new(config, enigo, mode, false);
+
+    mapper
+        .handle_event(PadEvent::ButtonPress("South".to_string()))
+        .await?;
+    mapper
+        .handle_event(PadEvent::ButtonRelease("South".to_string()))
+        .await?;
     Ok(())
 }
 ```
 
-## 🏗️ 项目结构
-
-```
-osynic_pad/
-├── src/
-│   ├── lib.rs          # 库入口
-│   ├── main.rs         # CLI 二进制程序入口
-│   ├── cli.rs          # 交互式 CLI 菜单
-│   ├── config.rs       # 配置文件处理
-│   ├── events.rs       # 手柄事件定义
-│   ├── mapper.rs       # 核心映射逻辑
-│   └── error.rs        # 错误类型定义
-├── configs/            # 配置文件目录
-│   ├── pad_config.json
-│   └── ...
-├── examples/           # 使用示例
-└── Cargo.toml         # 项目配置
-```
-
-## 📚 API 文档
-
-### 主要类型和函数
-
-- `Config` - 配置文件结构
-- `GamepadMapper` - 手柄事件映射器
-- `MappingMode` - 映射模式枚举
-- `PadEvent` - 手柄事件类型
-
-详细 API 文档可通过 `cargo doc --open` 查看。
-
-## 🔧 开发
-
-### 前置要求
-
-- Rust 1.85.0 或更高版本
-- Cargo
-
-### 本地构建
+不创建 `Enigo` 的离线示例：
 
 ```bash
-cargo build
-cargo build --release
+cargo run --example library_usage --locked
 ```
 
-### 运行测试
+真实手柄事件、游戏数据库与凭据不要提交到仓库或附加到 Issue。
+
+## 配置与使用约定
+
+CLI 从当前工作目录的 `configs/` 读取 `.json` 文件；交互式新建或导入配置也写入该目录，因此请从希望作为工作目录的位置启动程序。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `mapping_mode` | 可省略字符串 | `"default"` 或 `"alternative"`；省略时 CLI 使用 `Default` |
+| `button_mappings` | 对象 | 手柄按钮名到键盘键名的映射 |
+| `alternative_mappings` | 对象 | `Alternative` 模式使用的手柄按钮名到键盘键名映射 |
+
+```json
+{
+  "mapping_mode": "default",
+  "button_mappings": {
+    "South": "Escape",
+    "North": "F2",
+    "West": "Enter",
+    "Start": "Space",
+    "Select": "Space",
+    "LeftTrigger2": "Left",
+    "RightTrigger2": "Right"
+  },
+  "alternative_mappings": {
+    "South": "Enter",
+    "West": "Escape"
+  }
+}
+```
+
+完整的内置配置见 [configs/pad_config.json](configs/pad_config.json)。未知 JSON 字段、拼写错误或未识别的键盘键名会在加载阶段返回错误，不会静默忽略。
+
+- 手柄按钮名：`South`、`East`、`North`、`West`、`C`、`Z`、`LeftTrigger`、`LeftTrigger2`、`RightTrigger`、`RightTrigger2`、`Select`、`Start`、`Mode`、`LeftThumb`、`RightThumb`、`DPadUp`、`DPadDown`、`DPadLeft`、`DPadRight`。`gilrs::Axis::LeftZ` 与 `RightZ` 分别按 `LeftTrigger2` 与 `RightTrigger2` 转发。
+- 键盘键名：`Escape`、`Enter`/`Return`、`Tab`、`Space`、`Backspace`、`Delete`、`Left`、`Right`、`Up`、`Down`、`F1`–`F12`，以及单个 ASCII 字母或数字（按 Unicode 字符输入）。其他键名不受支持，也不承诺覆盖所有标准键盘键。
+- 每个 `GamepadMapper` 独立记录已按下的来源按钮和输出键引用计数。重复按下、没有对应按下的释放、未映射来源均被忽略；两个按钮映射到同一键时只发送一次 Press，并在最后一个来源释放时发送 Release。
+- 模拟量扳机在值大于等于 `0.5` 时视为按下，低于 `0.5` 时视为释放；`NaN` 与无穷值被忽略。键盘注入调用失败时 `handle_event` 返回错误，并且不提交本次状态。
+- 模式可在创建映射器时选择；按住期间修改公开的 `mode` 字段后，释放仍发送按下时记录的键，不会切换到另一个键。CLI 没有运行时切换模式的热键。
+- CLI 的 Debug 模式打印按下/释放动作；配置扫描把不存在的 `configs/` 视为空列表，其他 IO 错误会返回给调用方。
+
+## 命令行使用
 
 ```bash
-cargo test
+cargo run --locked --release
+# 或运行已安装的二进制
+osynic-pad
 ```
 
-### 代码检查
+程序交互式选择配置来源（使用现有配置、导入并校验后复制、或新建配置）和 Debug 模式，随后监听手柄事件并按 `Ctrl+C` 退出。没有检测到手柄时会打印连接检查提示。仓库的内置配置位于 `configs/`；`pad_config.json` 的默认映射为 `South -> Escape`、`West -> Enter`、`North -> F2`、`Start`/`Select` -> `Space`，左右触发器对应左右方向键。
+
+## 开发
+
+Linux 需要先安装 `libudev-dev`、`libxkbcommon-dev`、`libxkbcommon-x11-dev` 与 `pkg-config`。以下命令与 CI 一致：
 
 ```bash
-cargo clippy
-cargo fmt
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features --locked -- -D warnings
+cargo test --all-features --locked
+cargo check --all-targets --no-default-features --locked
+cargo +1.85.0 check --all-targets --all-features --locked
+cargo +1.85.0 test --all-features --locked
+cargo audit
 ```
 
-## 🤝 贡献
+- 贡献流程：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 编码 Agent 指引：[AGENTS.md](AGENTS.md)
+- 变更记录：[CHANGELOG.md](CHANGELOG.md)
+- Rust API：[docs.rs/osynic_pad](https://docs.rs/osynic_pad)
 
-欢迎提交 Issue 和 Pull Request！
+## 致谢与许可
 
-请确保：
-- 遵循 Rust 社区编码规范
-- 通过所有 clippy 检查
-- 代码已格式化
+手柄输入来自 [gilrs](https://gitlab.com/gilrs-project/gilrs)，键盘注入来自 [enigo](https://github.com/enigo-rs/enigo)，交互菜单来自 [inquire](https://github.com/mikaelmello/inquire)；序列化与异步运行时分别使用 [serde](https://serde.rs/) 和 [tokio](https://tokio.rs/)。
 
-## 📜 协议
-
-本项目采用 [MIT License](LICENSE) 开源，详见 LICENSE 文件。
-
-## 🙏 致谢
-
-本项目依赖以下优秀的开源库：
-
-- [gilrs](https://gitlab.com/gilrs-project/gilrs) - 手柄输入
-- [enigo](https://github.com/enigo-rs/enigo) - 键盘输出模拟
-- [inquire](https://github.com/mikaelmello/inquire) - 交互式 CLI
-- [serde](https://serde.rs/) - 序列化/反序列化
-- [tokio](https://tokio.rs/) - 异步运行时
-
-## 📞 联系方式
-
-- 提交问题：[GitHub Issues](https://github.com/osynicite/osynic_pad/issues)
-- 项目地址：[GitHub Repository](https://github.com/osynicite/osynic_pad)
+本项目以 [MIT License](LICENSE) 开源。

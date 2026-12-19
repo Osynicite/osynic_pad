@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 贡献指南与质量门禁
+    url: https://github.com/Osynicite/osynic_pad/blob/master/CONTRIBUTING.md
+    about: 提交 Issue 或 PR 前先核对开发命令、离线测试与提交要求。
+  - name: Rust API 文档
+    url: https://docs.rs/osynic_pad
+    about: 查看已发布版本的公开类型、函数与示例。

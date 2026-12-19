@@ -1,254 +1,152 @@
-<!-- markdownlint-disable MD033 MD041 MD045 -->
-<p align="center">
-    <img style="height:240px;width:240px" src="https://s2.loli.net/2025/03/10/GSsjOcHqdtBkyu9.png" alt="OsynicPad"/>
-</p>
+# Osynic Pad
 
-<div align="center">
+[![CI](https://github.com/Osynicite/osynic_pad/actions/workflows/ci.yml/badge.svg)](https://github.com/Osynicite/osynic_pad/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/osynic_pad)](https://crates.io/crates/osynic_pad)
+[![docs.rs](https://img.shields.io/docsrs/osynic_pad)](https://docs.rs/osynic_pad)
+[![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/Osynicite/osynic_pad/blob/master/LICENSE)
 
-# 🎮 Osynic Pad
+English · [中文](README.md)
 
-**A gamepad-to-keyboard mapper written in Rust**
+`osynic_pad` is a Rust library and command-line tool that maps gamepad buttons and analog triggers to keyboard input. It reads gamepad events with `gilrs`, injects keyboard events with `enigo`, and supports two mapping sets, `Default` and `Alternative`. It is not an official osu! or controller-vendor product and does not provide a GUI, macro recording, mouse mapping, or a runtime hotkey for switching modes.
 
-![Rust](https://img.shields.io/badge/Rust-1.85+-blue?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-![Crates.io](https://img.shields.io/crates/v/osynic_pad?style=flat-square)
+## Supported scope
 
-English | [中文](README.md)
+| Capability / platform | Rust library | CLI | WebAssembly | Notes |
+| --- | --- | --- | --- | --- |
+| Config loading and validation | Yes | Yes | Not provided | Unknown JSON fields and unsupported key names are rejected |
+| Button and trigger mapping | Yes | Yes | Not provided | Digital buttons and the `LeftZ`/`RightZ` analog axes |
+| Shared output-key state | Yes | Uses the same implementation | Not provided | Each mapper has independent reference counts; duplicate events are idempotent |
+| Mapping modes | Yes | Selected from config at startup | Not provided | `Default` or `Alternative`; no runtime mode hotkey |
+| Real gamepad input and keyboard injection | Driven by the caller | Yes | Not provided | Requires OS drivers, a desktop session, and input permissions |
+| Verified platforms | Ubuntu CI, Windows development machine | Same | Not provided | macOS and other platforms are unverified |
 
-</div>
+CI builds and runs offline tests on Ubuntu, while builds are verified on a Windows development machine. Repository tests do not access real gamepads, read private data, or inject real keystrokes; end-to-end behavior with real devices still needs manual verification in a desktop session. This repository currently has no WebAssembly bindings.
 
----
+## Installation
 
-## 📋 Overview
-
-**Osynic Pad** is a powerful gamepad-to-keyboard mapping library written in Rust. It supports various mainstream gaming controllers including Xbox, PlayStation, and Nintendo Switch. Through an interactive menu system and flexible configuration, you can easily map gamepad buttons to keyboard events.
-
-### 🎯 Key Features
-
-- 🎮 **Wide Controller Support** - Compatible with Xbox, PlayStation, Nintendo Switch, and other mainstream gaming controllers
-- 📋 **Flexible Configuration** - Three ways to obtain configurations: use existing configs, import from external locations, or create new ones interactively
-- ⚡ **High Performance** - Response latency < 5ms
-- 🐛 **Debug Mode** - Detailed event logging for troubleshooting and testing
-- 🎯 **Multi-mode Support** - Support for custom key mappings and mode switching
-- 🌈 **User-friendly CLI** - Interactive menus powered by the `inquire` library
-
-## 🚀 Getting Started
-
-### Installation
-
-**Requires Rust 1.85.0 or later**
+Rust 1.85.0 or later is required (edition 2024). The 0.1.0 package on crates.io is a historical release and this maintenance work has not published a new version; install from the current repository:
 
 ```bash
-# Build from source
-git clone https://github.com/osynicite/osynic_pad
+git clone https://github.com/Osynicite/osynic_pad.git
 cd osynic_pad
-cargo build --release
-
-# Run the program
-./target/release/osynic-pad
+cargo install --path . --locked
 ```
 
-Or use cargo install:
+The installed binary is named `osynic-pad`. Building on Linux requires `libudev-dev`, `libxkbcommon-dev`, `libxkbcommon-x11-dev`, and `pkg-config`.
 
-```bash
-cargo install osynic_pad
-```
+## Rust quick start
 
-### Basic Usage
-
-When you start the program, an interactive menu will appear:
-
-#### 1️⃣ Configuration Selection
-
-```
-🎮 Osynic Pad Configuration Selection
-
-Please select configuration source:
-→ 📂 Use existing configuration
-  📥 Import configuration from path
-  ✨ Create new configuration
-```
-
-**Three options explained:**
-
-- **📂 Use existing configuration** - Select from configuration files in the `configs/` directory
-- **📥 Import configuration** - Import a JSON configuration file from any location (automatically copied to project)
-- **✨ Create new configuration** - Interactively create a new configuration file
-
-#### 2️⃣ Debug Mode Selection
-
-```
-🐛 Enable debug mode? (y/n)
-```
-
-#### 3️⃣ Start Mapping
-
-After configuration is complete, the program will listen to controller input and map buttons to keyboard events.
-
-## ⚙️ Configuration File Format
-
-Configuration files should be placed in the `configs/` directory in JSON format.
-
-### Configuration File Example
-
-```json
-{
-  "default_mode": "Default",
-  "mappings": {
-    "Default": {
-      "A": "Space",
-      "B": "Escape",
-      "X": "w",
-      "Y": "s",
-      "LB": "q",
-      "RB": "e",
-      "Start": "Return",
-      "Back": "Tab"
-    },
-    "Alternative": {
-      "A": "z",
-      "B": "x",
-      "X": "c",
-      "Y": "v"
-    }
-  }
-}
-```
-
-### Supported Keys
-
-#### Controller Buttons
-- `A`, `B`, `X`, `Y` - Four main buttons
-- `Start`, `Back` - Start and back buttons
-- `LB`, `RB` - Left and right bumper
-- `LT`, `RT` - Left and right triggers (analog, converted to discrete values)
-- `LS`, `RS` - Left and right stick buttons
-- `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` - Direction pad
-
-#### Keyboard Output
-Supports all standard keyboard keys, such as: `a-z`, `0-9`, `Space`, `Return`, `Escape`, etc.
-
-## 📚 Using as a Library
-
-Add `osynic_pad` as a library dependency to your Rust project:
+Add `enigo` and `tokio` to the calling project's dependencies (adjust the path for your layout):
 
 ```toml
 [dependencies]
-osynic_pad = "0.1.0"
-tokio = { version = "1.51", features = ["sync", "rt-multi-thread"] }
+osynic_pad = { path = "../osynic_pad" }
+enigo = "0.6.1"
+tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread", "sync"] }
 ```
 
-### Code Example
+The example below loads a repository config and sends one `South` press/release pair. It is a `no_run` documentation test that only verifies compilation; running it injects the configured keyboard events into the focused window.
 
-```rust
-use osynic_pad::{Config, GamepadMapper, MappingMode};
+```rust,no_run
+use enigo::{Enigo, Settings};
+use osynic_pad::{Config, GamepadMapper, MappingMode, PadEvent};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Load configuration
-    let config = Config::load_from_path(&"configs/my_config.json".into())?;
-    
-    // Create keyboard input handler
-    let enigo = Arc::new(Mutex::new(
-        enigo::Enigo::new(&enigo::Settings::default())?
-    ));
-    
-    // Create mapper
-    let mapper = Arc::new(GamepadMapper::new(
-        config,
-        enigo,
-        MappingMode::Default,
-        false, // debug mode
-    ));
-    
-    // Now you can use mapper to handle gamepad events...
+    let config = Config::load("configs/pad_config.json")?;
+    let mode = config.mapping_mode.clone().unwrap_or(MappingMode::Default);
+    let enigo = Arc::new(Mutex::new(Enigo::new(&Settings::default())?));
+    let mapper = GamepadMapper::new(config, enigo, mode, false);
+
+    mapper
+        .handle_event(PadEvent::ButtonPress("South".to_string()))
+        .await?;
+    mapper
+        .handle_event(PadEvent::ButtonRelease("South".to_string()))
+        .await?;
     Ok(())
 }
 ```
 
-## 🏗️ Project Structure
-
-```
-osynic_pad/
-├── src/
-│   ├── lib.rs          # Library entry point
-│   ├── main.rs         # CLI binary entry point
-│   ├── cli.rs          # Interactive CLI menus
-│   ├── config.rs       # Configuration file handling
-│   ├── events.rs       # Gamepad event definitions
-│   ├── mapper.rs       # Core mapping logic
-│   └── error.rs        # Error type definitions
-├── configs/            # Configuration files directory
-│   ├── pad_config.json
-│   └── ...
-├── examples/           # Usage examples
-└── Cargo.toml         # Project configuration
-```
-
-## 📚 API Documentation
-
-### Main Types and Functions
-
-- `Config` - Configuration file structure
-- `GamepadMapper` - Gamepad event mapper
-- `MappingMode` - Mapping mode enumeration
-- `PadEvent` - Gamepad event types
-
-For detailed API documentation, run `cargo doc --open`.
-
-## 🔧 Development
-
-### Prerequisites
-
-- Rust 1.85.0 or later
-- Cargo
-
-### Local Build
+An offline example that does not create `Enigo`:
 
 ```bash
-cargo build
-cargo build --release
+cargo run --example library_usage --locked
 ```
 
-### Running Tests
+Do not commit real gamepad events, game databases, or credentials to the repository or attach them to issues.
+
+## Configuration and usage conventions
+
+The CLI reads `.json` files from `configs/` under the current working directory. Interactive creation and import also write to that directory, so start the program from the directory you want to use as its working directory.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `mapping_mode` | Optional string | `"default"` or `"alternative"`; when omitted, the CLI uses `Default` |
+| `button_mappings` | Object | Gamepad button name to keyboard key name for the default mode |
+| `alternative_mappings` | Object | Gamepad button name to keyboard key name for the alternative mode |
+
+```json
+{
+  "mapping_mode": "default",
+  "button_mappings": {
+    "South": "Escape",
+    "North": "F2",
+    "West": "Enter",
+    "Start": "Space",
+    "Select": "Space",
+    "LeftTrigger2": "Left",
+    "RightTrigger2": "Right"
+  },
+  "alternative_mappings": {
+    "South": "Enter",
+    "West": "Escape"
+  }
+}
+```
+
+See [configs/pad_config.json](configs/pad_config.json) for a complete bundled config. Unknown JSON fields, typos, or unsupported keyboard key names return an error during loading instead of being silently ignored.
+
+- Gamepad button names: `South`, `East`, `North`, `West`, `C`, `Z`, `LeftTrigger`, `LeftTrigger2`, `RightTrigger`, `RightTrigger2`, `Select`, `Start`, `Mode`, `LeftThumb`, `RightThumb`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight`. `gilrs::Axis::LeftZ` and `RightZ` are forwarded as `LeftTrigger2` and `RightTrigger2` respectively.
+- Keyboard key names: `Escape`, `Enter`/`Return`, `Tab`, `Space`, `Backspace`, `Delete`, `Left`, `Right`, `Up`, `Down`, `F1`–`F12`, and a single ASCII letter or digit (entered as a Unicode character). Other key names are unsupported, and full coverage of all standard keyboard keys is not claimed.
+- Each `GamepadMapper` independently records pressed source buttons and output-key reference counts. Duplicate presses, releases without a matching press, and unmapped sources are ignored. When two buttons map to the same key, only one Press is sent, followed by one Release when the last source is released.
+- An analog trigger counts as pressed at values greater than or equal to `0.5` and as released below `0.5`; `NaN` and infinities are ignored. If keyboard injection fails, `handle_event` returns an error and does not commit the pending state.
+- The mode is selected when creating the mapper. If the public `mode` field changes while a source is held, release uses the key recorded at press time instead of switching keys. The CLI has no runtime mode-switch hotkey.
+- CLI debug mode prints press/release actions. Config scanning treats a missing `configs/` directory as an empty list and returns other I/O errors to the caller.
+
+## Command-line usage
 
 ```bash
-cargo test
+cargo run --locked --release
+# Or run the installed binary
+osynic-pad
 ```
 
-### Code Quality Checks
+The program interactively selects a config source (use an existing config, validate-and-copy an imported one, or create a new one) and a debug mode, then listens for gamepad events until `Ctrl+C`. If no gamepad is detected, it prints connection troubleshooting hints. Bundled configs live in `configs/`; `pad_config.json` maps `South -> Escape`, `West -> Enter`, `North -> F2`, and `Start`/`Select -> Space`, with the left and right triggers mapped to the left and right arrow keys.
+
+## Development
+
+On Linux, install `libudev-dev`, `libxkbcommon-dev`, `libxkbcommon-x11-dev`, and `pkg-config` first. These commands match CI:
 
 ```bash
-cargo clippy
-cargo fmt
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features --locked -- -D warnings
+cargo test --all-features --locked
+cargo check --all-targets --no-default-features --locked
+cargo +1.85.0 check --all-targets --all-features --locked
+cargo +1.85.0 test --all-features --locked
+cargo audit
 ```
 
-## 🤝 Contributing
+- Contribution workflow: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Coding-agent guide: [AGENTS.md](AGENTS.md)
+- Change history: [CHANGELOG.md](CHANGELOG.md)
+- Rust API: [docs.rs/osynic_pad](https://docs.rs/osynic_pad)
 
-Issues and pull requests are welcome!
+## Credits and license
 
-Please ensure:
-- Follow Rust community coding standards
-- Pass all clippy checks
-- Code is properly formatted
+Gamepad input comes from [gilrs](https://gitlab.com/gilrs-project/gilrs), keyboard injection from [enigo](https://github.com/enigo-rs/enigo), and interactive menus from [inquire](https://github.com/mikaelmello/inquire). Serialization and the async runtime use [serde](https://serde.rs/) and [tokio](https://tokio.rs/) respectively.
 
-## 📜 License
-
-This project is open source under the [MIT License](LICENSE). See the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-This project depends on these excellent open source libraries:
-
-- [gilrs](https://gitlab.com/gilrs-project/gilrs) - Gamepad input
-- [enigo](https://github.com/enigo-rs/enigo) - Keyboard output simulation
-- [inquire](https://github.com/mikaelmello/inquire) - Interactive CLI
-- [serde](https://serde.rs/) - Serialization/Deserialization
-- [tokio](https://tokio.rs/) - Async runtime
-
-## 📞 Contact
-
-- Report issues: [GitHub Issues](https://github.com/osynicite/osynic_pad/issues)
-- Project repository: [GitHub Repository](https://github.com/osynicite/osynic_pad)
+This project is licensed under the [MIT License](https://github.com/Osynicite/osynic_pad/blob/master/LICENSE).
