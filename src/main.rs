@@ -75,25 +75,41 @@ async fn run() -> Result<(), Box<dyn Error>> {
             while let Some(Event { id: _, event, .. }) = gilrs.next_event() {
                 match event {
                     EventType::ButtonPressed(button, _) => {
-                        let _ = tx_clone
-                            .try_send(PadEvent::ButtonPress(events::button_to_string(button)));
+                        if tx_clone
+                            .send(PadEvent::ButtonPress(events::button_to_string(button)))
+                            .await
+                            .is_err()
+                        {
+                            return;
+                        }
                     }
                     EventType::ButtonReleased(button, _) => {
-                        let _ = tx_clone
-                            .try_send(PadEvent::ButtonRelease(events::button_to_string(button)));
+                        if tx_clone
+                            .send(PadEvent::ButtonRelease(events::button_to_string(button)))
+                            .await
+                            .is_err()
+                        {
+                            return;
+                        }
                     }
                     EventType::AxisChanged(axis, value, _) => match axis {
                         gilrs::Axis::LeftZ => {
-                            let _ = tx_clone.try_send(PadEvent::TriggerChanged(
-                                "LeftTrigger2".to_string(),
-                                value,
-                            ));
+                            if tx_clone
+                                .send(PadEvent::TriggerChanged("LeftTrigger2".to_string(), value))
+                                .await
+                                .is_err()
+                            {
+                                return;
+                            }
                         }
                         gilrs::Axis::RightZ => {
-                            let _ = tx_clone.try_send(PadEvent::TriggerChanged(
-                                "RightTrigger2".to_string(),
-                                value,
-                            ));
+                            if tx_clone
+                                .send(PadEvent::TriggerChanged("RightTrigger2".to_string(), value))
+                                .await
+                                .is_err()
+                            {
+                                return;
+                            }
                         }
                         _ => {}
                     },
