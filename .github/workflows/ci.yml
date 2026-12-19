@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  quality:
+    name: Rust quality (stable)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libudev-dev libxkbcommon-dev libxkbcommon-x11-dev pkg-config
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (all targets and features)
+        run: cargo clippy --all-targets --all-features --locked -- -D warnings
+
+      - name: Tests (all features)
+        run: cargo test --all-features --locked
+
+      - name: Library-only build
+        run: cargo check --all-targets --no-default-features --locked
+
+  msrv:
+    name: MSRV 1.85.0
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@1.85.0
+
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libudev-dev libxkbcommon-dev libxkbcommon-x11-dev pkg-config
+
+      - name: Check all targets on MSRV
+        run: cargo check --all-targets --all-features --locked
+
+      - name: Tests on MSRV
+        run: cargo test --all-features --locked
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Audit Cargo.lock
+        run: cargo audit

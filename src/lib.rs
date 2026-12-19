@@ -16,7 +16,7 @@ pub use cli::{
 pub use config::{
     Config, ConfigError, MappingMode, scan_config_dir, scan_config_files, string_to_key,
 };
-pub use events::{PadEvent, button_to_string};
+pub use events::{PadEvent, button_to_string, pad_event_from_gilrs};
 pub use mapper::GamepadMapper;
 
 /// 库版本
