@@ -34,3 +34,26 @@ pub fn button_to_string(button: gilrs::Button) -> String {
         _ => "Unknown".to_string(),
     }
 }
+
+/// 将 gilrs 事件转换为映射器使用的 [`PadEvent`]。
+///
+/// 数字按钮直接映射；左右模拟量轴（`LeftZ` / `RightZ`）分别归到
+/// `LeftTrigger2` / `RightTrigger2`，与项目的触发器命名约定一致。
+/// 其他轴、连接状态和设备事件不会产生按键动作并返回 `None`。
+pub fn pad_event_from_gilrs(event: gilrs::EventType) -> Option<PadEvent> {
+    match event {
+        gilrs::EventType::ButtonPressed(button, _) => {
+            Some(PadEvent::ButtonPress(button_to_string(button)))
+        }
+        gilrs::EventType::ButtonReleased(button, _) => {
+            Some(PadEvent::ButtonRelease(button_to_string(button)))
+        }
+        gilrs::EventType::AxisChanged(gilrs::Axis::LeftZ, value, _) => {
+            Some(PadEvent::TriggerChanged("LeftTrigger2".to_string(), value))
+        }
+        gilrs::EventType::AxisChanged(gilrs::Axis::RightZ, value, _) => {
+            Some(PadEvent::TriggerChanged("RightTrigger2".to_string(), value))
+        }
+        _ => None,
+    }
+}

@@ -6,11 +6,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use enigo::{Enigo, Settings};
-use gilrs::{Event, EventType, Gilrs};
+use gilrs::{Event, Gilrs};
 use tokio::sync::{Mutex, mpsc};
 
 // 导入库模块
-use osynic_pad::{Config, GamepadMapper, MappingMode, PadEvent, cli, events};
+use osynic_pad::{Config, GamepadMapper, MappingMode, PadEvent, cli};
 
 #[tokio::main]
 async fn main() {
@@ -72,48 +72,12 @@ async fn run() -> Result<(), Box<dyn Error>> {
 
         loop {
             // 处理手柄事件
-            while let Some(Event { id: _, event, .. }) = gilrs.next_event() {
-                match event {
-                    EventType::ButtonPressed(button, _) => {
-                        if tx_clone
-                            .send(PadEvent::ButtonPress(events::button_to_string(button)))
-                            .await
-                            .is_err()
-                        {
-                            return;
-                        }
-                    }
-                    EventType::ButtonReleased(button, _) => {
-                        if tx_clone
-                            .send(PadEvent::ButtonRelease(events::button_to_string(button)))
-                            .await
-                            .is_err()
-                        {
-                            return;
-                        }
-                    }
-                    EventType::AxisChanged(axis, value, _) => match axis {
-                        gilrs::Axis::LeftZ => {
-                            if tx_clone
-                                .send(PadEvent::TriggerChanged("LeftTrigger2".to_string(), value))
-                                .await
-                                .is_err()
-                            {
-                                return;
-                            }
-                        }
-                        gilrs::Axis::RightZ => {
-                            if tx_clone
-                                .send(PadEvent::TriggerChanged("RightTrigger2".to_string(), value))
-                                .await
-                                .is_err()
-                            {
-                                return;
-                            }
-                        }
-                        _ => {}
-                    },
-                    _ => {}
+            while let Some(Event { event, .. }) = gilrs.next_event() {
+                let Some(pad_event) = osynic_pad::pad_event_from_gilrs(event) else {
+                    continue;
+                };
+                if tx_clone.send(pad_event).await.is_err() {
+                    return;
                 }
             }
 
