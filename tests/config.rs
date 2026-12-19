@@ -67,18 +67,34 @@ fn readme_config_examples_are_loadable() {
         include_str!("../README.md"),
         include_str!("../README_EN.md"),
     ] {
-        let json_start = readme
-            .find("```json\n")
-            .expect("README should contain a JSON config example")
-            + "```json\n".len();
-        let remainder = &readme[json_start..];
-        let json_end = remainder
-            .find("\n```")
-            .expect("JSON config example should be closed");
-        let config = Config::from_json(&remainder[..json_end])
-            .expect("README JSON config example should be loadable");
+        let config = load_first_json_example(readme)
+            .unwrap_or_else(|error| panic!("README JSON config example should load: {error}"));
         assert_eq!(config.mapping_mode, Some(MappingMode::Default));
     }
+}
+
+#[test]
+fn readme_example_parser_accepts_lf_and_crlf() {
+    let lf = "before\n```json\n{\"mapping_mode\":\"default\",\"button_mappings\":{},\"alternative_mappings\":{}}\n```\nafter\n";
+    let crlf = lf.replace('\n', "\r\n");
+
+    for readme in [lf, crlf.as_str()] {
+        let config = load_first_json_example(readme).expect("both line-ending styles should parse");
+        assert_eq!(config.mapping_mode, Some(MappingMode::Default));
+    }
+}
+
+fn load_first_json_example(readme: &str) -> Result<Config, String> {
+    let normalized = readme.replace("\r\n", "\n").replace('\r', "\n");
+    let json_start = normalized
+        .find("```json\n")
+        .ok_or("README should contain a JSON config example")?
+        + "```json\n".len();
+    let remainder = &normalized[json_start..];
+    let json_end = remainder
+        .find("\n```")
+        .ok_or("JSON config example should be closed")?;
+    Config::from_json(&remainder[..json_end]).map_err(|error| error.to_string())
 }
 
 #[test]
