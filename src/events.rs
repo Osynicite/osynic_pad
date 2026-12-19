@@ -16,6 +16,8 @@ pub fn button_to_string(button: gilrs::Button) -> String {
         gilrs::Button::East => "East".to_string(),
         gilrs::Button::North => "North".to_string(),
         gilrs::Button::West => "West".to_string(),
+        gilrs::Button::C => "C".to_string(),
+        gilrs::Button::Z => "Z".to_string(),
         gilrs::Button::LeftTrigger => "LeftTrigger".to_string(),
         gilrs::Button::LeftTrigger2 => "LeftTrigger2".to_string(),
         gilrs::Button::RightTrigger => "RightTrigger".to_string(),
